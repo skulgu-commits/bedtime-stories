@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Bedtime Stories</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Dark Mode Theme for a soft nighttime experience */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Playfair+Display:wght@700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a152e; /* Deep Indigo/Night Sky */
+            color: #e2e8f0; /* Soft Off-White */
+        }
+        .story-container {
+            background-color: #2c2541; /* Darker component background */
+            border: 4px solid #5b4b8a; /* Soft purple border */
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+        .story-title {
+            font-family: 'Playfair Display', serif;
+            color: #c4b5fd; /* Soft Lavender Title */
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        .calming-text {
+            line-height: 2.0; /* Increased line height for easier reading */
+            font-weight: 300;
+            color: #d1d5db; /* Light gray text */
+            font-size: 1.125rem;
+        }
+        .story-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            background-color: #3f3563;
+        }
+        .story-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 15px rgba(199, 210, 254, 0.2);
+            border-color: #a78bfa;
+        }
+        /* Magic Button Styles */
+        .magic-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        .magic-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px rgba(167, 139, 250, 0.5);
+        }
+        .magic-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(80%);
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #fff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen p-4 sm:p-12 flex items-center justify-center">
+
+    <div class="w-full max-w-4xl story-container p-6 sm:p-10 rounded-2xl">
+        <header class="text-center mb-8">
+            <h1 class="story-title text-4xl sm:text-5xl font-extrabold">Gentle Bedtime Stories</h1>
+            <p class="text-base text-purple-300 mt-2">Quiet Tales & Magical Whispers</p>
+        </header>
+
+        <!-- Dynamic Content Area -->
+        <div id="appContainer">
+            
+            <!-- 1. Category Selection View -->
+            <div id="categoryBrowser" class="view">
+                <h2 class="text-2xl font-semibold mb-6 text-purple-300">Choose a Story World:</h2>
+                <div id="categoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Category cards will be inserted here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- 2. Chapter Selection View -->
+            <div id="chapterBrowser" class="view hidden">
+                <button onclick="setView('category')" class="mb-6 text-purple-400 hover:text-purple-300 transition flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    <span>Back to Story Worlds</span>
+                </button>
+                <h2 class="text-2xl font-semibold mb-6 text-purple-300"><span id="chapterBrowserTitle"></span> Chapters:</h2>
+                <div id="storyGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Chapter cards will be inserted here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- 3. Story Reader View -->
+            <div id="storyReader" class="view hidden">
+                <button onclick="backToChapters()" class="mb-4 text-purple-400 hover:text-purple-300 transition flex items-center space-x-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    <span>Back to Chapters</span>
+                </button>
+
+                <h2 class="text-3xl font-bold mb-6 text-purple-200 border-b border-purple-800 pb-4"><span id="readerTitle"></span></h2>
+                
+                <!-- Story Output -->
+                <div class="bg-gray-800 p-6 sm:p-8 rounded-xl border border-gray-700 shadow-inner max-h-[65vh] overflow-y-auto custom-scrollbar relative">
+                    <div id="storyText" class="calming-text whitespace-pre-wrap mb-8">
+                        <!-- Story content will be loaded here -->
+                    </div>
+                    
+                    <!-- AI Magic Section -->
+                    <div class="mt-12 pt-8 border-t border-gray-700">
+                        <h3 class="text-xl font-serif text-purple-300 mb-4 flex items-center">
+                            <span class="mr-2">✨</span> Nighttime Magic
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Lullaby Generator -->
+                            <div class="bg-gray-700/50 p-4 rounded-lg border border-gray-600">
+                                <button id="btnLullaby" onclick="generateLullaby()" class="magic-btn w-full py-3 px-4 rounded-lg text-white font-semibold shadow-lg flex items-center justify-center gap-2">
+                                    <span>🎵 Sing a Soft Lullaby</span>
+                                    <div id="spinnerLullaby" class="spinner hidden"></div>
+                                </button>
+                                <div id="outputLullaby" class="mt-4 text-purple-200 italic text-center hidden leading-relaxed font-serif"></div>
+                            </div>
+
+                            <!-- Goodnight Message Generator -->
+                            <div class="bg-gray-700/50 p-4 rounded-lg border border-gray-600">
+                                <button id="btnGoodnight" onclick="generateGoodnight()" class="magic-btn w-full py-3 px-4 rounded-lg text-white font-semibold shadow-lg flex items-center justify-center gap-2">
+                                    <span>🌙 Goodnight from <span id="heroNameBtn">Hero</span></span>
+                                    <div id="spinnerGoodnight" class="spinner hidden"></div>
+                                </button>
+                                <div id="outputGoodnight" class="mt-4 text-purple-200 italic text-center hidden leading-relaxed"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Error Area -->
+                        <p id="aiError" class="text-red-400 text-sm mt-4 text-center hidden"></p>
+                    </div>
+
+                    <!-- "The End" marker -->
+                    <div class="mt-12 text-center">
+                        <span class="text-2xl text-purple-400">☾</span>
+                        <p class="text-sm text-purple-400 mt-2 italic">Sweet Dreams</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- API Setup ---
+        const apiKey = ""; // Key injected by environment
+        const TEXT_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // --- Helper: Fetch with Backoff ---
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 && i < maxRetries - 1) {
+                        await sleep(Math.pow(2, i) * 1000);
+                        continue;
+                    }
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                    await sleep(1000);
+                }
+            }
+        }
+
+        // --- Story Definitions ---
+        const stories = {
+            elara: {
+                title: "Elara's Gentle Dreams (Ages 5-7)",
+                description: "Soft, cozy, and dreamy stories about friendship and finding magic in the night sky. Perfect for winding down.",
+                icon: "✨",
+                protagonist: "Elara",
+                chapters: [
+                    { 
+                        id: 1, 
+                        title: "Night 1: The Whispering Crystal Caves", 
+                        icon: "💎", 
+                        content: "Once upon a time, nestled in a cozy cottage filled with soft blankets and the smell of warm cookies, lived a little girl named Elara. Her hair was the color of autumn leaves, and her eyes sparkled like the first stars of evening. Her best friend was a fluffy, purring cloud-cat named Nimbus, who could float just above the ground and whose fur felt like a gentle mist. And peeking out from Elara's pocket was a tiny, glowing fairy named Flicker, no bigger than her thumb, with wings like stained glass.\n\nThis evening, something extra special had just happened. From a shimmering, pearly egg that Elara had found under a moonpetal flower, a tiny creature had hatched! It was a baby dragon, no bigger than her hand, with scales the color of twilight purple and eyes like polished amethyst. 'You are called Twinkle,' Elara whispered, gently stroking the soft scales. Twinkle let out a tiny puff of lavender smoke, snuggling into Elara’s palm.\n\n'Flicker, Nimbus, Twinkle needs a special kind of starlight to grow big and strong,' Elara said softly. 'The star map in my dream journal says the Crystal Caves hold the purest starlight.' Nimbus purred, his cloud tail swishing with excitement, and Flicker zipped around Elara’s head.\n\nSo, Elara, with Twinkle carefully tucked into a warm pouch around her neck, and Nimbus floating gracefully beside her, stepped into the Whispering Crystal Caves. The air was cool and smelled faintly of wet stone and moonbeams. All around them, crystals of every size and shape sparkled, catching the light and painting the walls with rainbows. Some crystals hummed softly, a gentle melody that echoed through the vast caverns.\n\nAs they walked deeper, they found a pool of shimmering water, so clear you could see the twinkling starlight gathered at its bottom. Elara carefully dipped Twinkle’s little snout into the cool, clear water. Twinkle drank eagerly, and with each tiny sip, a faint glow emanated from its scales, a little brighter than before. 'Good job, little one,' Elara whispered, feeling a warmth spread through her.\n\nAfter a little while, they knew it was time to leave the beautiful caves. Elara, Nimbus, Flicker, and the now slightly-more-glowing Twinkle, made their way back to the cozy cottage.\n\nNow, close your eyes, little one. Feel the quiet hush of the Crystal Caves settling around you. Imagine the soft, cool air, and the faint, gentle hum of the crystals. Your own bed is like a soft cloud, cradling you gently. The light in your room dims, just like the starlight in the deep caverns, leaving only the soft glow of peaceful dreams. Your breathing becomes slow and steady, like the gentle lapping of the crystal pool. Each breath in fills you with calm, and each breath out releases all your wiggles and worries. You are safe and warm, drifting softly, softly, into a deep, peaceful sleep, ready for more adventures tomorrow. Sweet dreams, little one." 
+                    },
+                    { id: 2, title: "Night 2: Whispering Willow Woods", icon: "🌳", content: "The next night, Elara, Nimbus, and Flicker set off for the Whispering Willow Woods. The mission was to collect Moonpetal Pollen, a magical dust needed to help Twinkle learn to fly.\n\nThe woods were silent and wrapped in soft, deep moss that felt like the thickest carpet. Giant willow trees dipped their leafy branches like long, green curtains, creating a quiet, safe space where the wind whispered lullabies. Flicker had to be very quiet, because the Moonpetal Pollen only fell when the woods were completely, perfectly silent.\n\nThey found the pollen shimmering on the forest floor, soft as a dusting of sugar. Twinkle ate the glowing dust, and suddenly his tiny wings stretched out. They looked a little stronger, shimmering like fine silk being pulled gently in the breeze.\n\nElara watched the dust motes dance in the faint moonlight filtering through the leaves. She felt a peaceful quiet settle over her, reaching from her toes all the way to her nose. The moss underneath her was the softest mattress she had ever known. The whispering of the willows became just a gentle hush, 'shhh, shhh,' lulling her deeper and deeper into a beautiful, secure sleep. She closed her eyes, knowing she was perfectly safe in the gentle woods. Goodnight, sleepy woods." },
+                    { id: 3, title: "Night 3: Sparkling Sand Dunes", icon: "🌙", content: "Elara and Nimbus flew quietly to the Sparkling Sand Dunes. Tonight's task was to gather Ember Dust to strengthen Twinkle’s small, warm breath.\n\nThe dunes were vast and quiet, stretching out like a silver ocean. They were covered in shimmering silver sand that was cool and smooth to the touch. The air felt crisp and clean, smelling of starlight. Elara and Nimbus sat down on a cool, soft silver dune, looking up at the distant, sparkling sky.\n\nFlicker located the Ember Dust at the heart of a large, sleeping crystal that hummed a low note. It was warm and felt like tiny, velvet-red specks. Twinkle gently inhaled the Ember Dust. When he exhaled, his fire breath sparks glowed faintly, like distant stars appearing for a moment before fading.\n\nElara lay back on the smooth, cool sand, making a snow angel in the silver dust. She felt the gentle softness beneath her supporting her back. The stars above spun slowly, making her feel small, calm, and connected to the sky. The cool night air smoothed away all her busy thoughts until her mind was as clear and quiet as the night sky itself. She drifted off, held safely by the vast, quiet darkness of the dunes, sleeping under the blanket of stars." },
+                    { id: 4, title: "Night 4: Floating Cloud Fields", icon: "☁️", content: "Tonight’s journey took Elara to the Floating Cloud Fields to find a Sun-Grown Crystal Shard. This shard was needed to help Twinkle grow stronger horns.\n\nThe Cloud Fields were endless, made of soft, slow-moving clouds that smelled like sweet rain and marshmallows. Elara felt like she was floating in a giant, comfortable cotton blanket. She snuggled down deep, watching the other clouds drift by in slow motion.\n\nThe Sun-Grown Crystal Shard was hidden deep within a very large, soft pastel cloud that glowed pink. Twinkle consumed the shard, and almost instantly, tiny, soft horns sprouted on his head, perfectly smooth and small, like little pearls.\n\nElara rested her head on Nimbus's soft, cloud-fur, which felt just like the clouds around them. She felt the gentle, upward motion of the clouds carrying her higher and higher into the quiet sky. Every part of her body felt heavier and more relaxed, sinking deeper into the cloud's comforting softness. She let the gentle motion rock her, closed her eyes, and fell into a light, wonderful, drifting cloud-sleep. Floating, drifting, sleeping." },
+                    { id: 5, title: "Night 5: Glimmering Geode Caves", icon: "💎", content: "The friends had to journey inside the Glimmering Geode Caves to find an Echoing Stone Fragment. This magical stone would help Twinkle understand his companions better.\n\nInside the cave, the air was still, cool, and quiet. The walls were lined with millions of amethyst crystals that pulsed with a soft, quiet, lavender light. It was like being inside a giant, glowing jewel. Elara sat inside a giant purple geode cave, mesmerized by the quiet sparkle surrounding her.\n\nThe Echoing Stone Fragment was small and smooth, sitting on a bed of fine purple dust. Twinkle ate the fragment, and immediately he turned to Nimbus. He understood Nimbus’s soft, rumbling purr perfectly, replying with a tiny, happy, understanding squeak.\n\nThe pulsing light of the geode crystals became slower and softer, fading in and out like a gentle, rhythmic heartbeat. Elara took a slow, deep breath, matching her breathing to the slow pulse of the crystals. In... and out. Her body felt heavier and heavier, safe and still in the cool, quiet darkness. The gentle rhythm was all she needed to sink into a deep, peaceful slumber, dreaming of purple lights and soft echoes." },
+                    { id: 6, title: "Night 6: Golden River of Dreams", icon: "🌊", content: "Elara, Nimbus, and Flicker journeyed to the banks of the Golden River of Dreams. Their mission was to collect a Water-Sleep Lily Root to help Twinkle fly.\n\nThe river was wide and moved very slowly, flowing with liquid gold that shimmered gently without making a sound. The banks were quiet, covered in smooth, cool stones that felt like polished glass. Elara sat on the bank of the slow, liquid gold river, watching the gentle, unhurried flow of the water pass by.\n\nThe Water-Sleep Lily Root was growing right on the river's edge, soft and slightly sticky with sweet sap. Twinkle consumed the root, and suddenly, he lifted off the ground. He could fly short, gentle distances, floating like a feather being lifted by a warm, small breath.\n\nElara felt the slow, steady current of the golden river pulling all her worries away, carrying them downstream. Her eyes felt heavy, reflecting the golden light. The deep, rich gold light was the color of cozy, warm sleep. She leaned back against Nimbus, listening to the quiet silence of the liquid gold flowing, and let the gentle current of sleep carry her away to her deepest, happiest dreams. The river flowed on, guarding her rest." },
+                    { id: 7, title: "Night 7: Sky-Weaver's Web", icon: "🕸️", content: "Tonight, the task was to find a Thread of Midnight Silk within the Sky-Weaver's Web to make Twinkle’s scales stronger and safer.\n\nThe Sky-Weaver’s Web was giant and silky, stretching between the stars. It caught the starlight like millions of tiny, cool diamonds. It was a place of quiet, silky softness and great balance. Elara found herself gently wrapped in a hammock of silky, silver web, feeling completely cushioned, supported, and protected.\n\nFlicker easily found the Thread of Midnight Silk—it was cool, strong, and dark like the space between stars. Twinkle ate the thread, and his scales felt tougher, like the softest silk armor, but still gentle and smooth to the touch.\n\nElara felt the soft, strong threads of the web holding her securely, rocking her slightly in the breeze of the universe. She curled into a ball, feeling perfectly protected and warm in her silver nest. The cool, diamond-like stars twinkled slowly above her, and her thoughts slowed down, following the stars' quiet light. She drifted into a deep, protected sleep, wrapped in the silence of the sky. Safe in the web of stars." },
+                    { id: 8, title: "Night 8: Valley of Silent Snow", icon: "❄️", content: "For their final adventure, Elara and her friends traveled to the Valley of Silent Snow to collect Warmth-Holding Berries.\n\nThe valley was full of gentle, quiet falling snow that swallowed every sound. It was the quietest place in the world. They found a cozy shelter inside a blue ice cave, lined with fur, keeping them warm and snug while the wind blew outside. The silence of the snow was the deepest quiet Elara had ever known.\n\nThey found the berries glowing faintly with a red light on a low bush near the cave entrance. Twinkle ate the berries, and with a small, happy puff, he produced a small, warm fire that lasted briefly, like a cozy candle flame warming their faces.\n\nElara felt the deep, warm silence of the snow cave surround her like a heavy blanket. The falling snow outside sounded like the softest whisper, 'hush, hush'. She closed her eyes, feeling the gentle warmth of the little fire Twinkle made on her cheeks, and allowed the perfect, deep quietness of the valley to pull her into the deepest, warmest, most peaceful sleep of all. Goodnight, Elara. Goodnight, world." },
+                ]
+            },
+            alex: {
+                title: "Alex's Astro-Adventures (Ages 8-10)",
+                description: "Exciting tales of space exploration, rockets, and discovering distant planets. For curious and adventurous minds.",
+                icon: "🚀",
+                protagonist: "Cadet Alex",
+                chapters: [
+                    { id: 1, title: "Mission 1: The Ring of Singing Ice", icon: "🪐", content: "Alex, the youngest space cadet, piloted his micro-rocket, the 'Stardust Dart', toward the rings of Saturn. His mission: retrieve a Crystal-Powered Com-Antenna from the Ring of Singing Ice.\n\nHe navigated through the vast, glittering ring of singing ice chunks. The huge blocks of ice shimmered with a faint blue glow, and the air crackled with soft, high-pitched musical sounds. Bolt the robot dog barked excitedly at the lights.\n\nThey found the antenna embedded in a massive piece of ancient ice. After a quick thermal blast from the Dart, they secured the crystal. When Alex installed it, the Stardust Dart gained a new, powerful navigation system, allowing for pinpoint accuracy and a smoother ride.\n\nAs the Stardust Dart zoomed away from the crystalline rings, Alex looked back at the planet Saturn. The vastness of space began to feel less exciting and more comforting. The quiet hum of the new navigation system was a soothing drone, humming a low lullaby. Alex leaned back in his pilot's chair, letting the gentle, steady flight path of the Stardust Dart lull him into a deeply relaxing, gravity-free sleep. The engines hummed a quiet song. Mission accomplished. Sleep mode activated." },
+                    { id: 2, title: "Mission 2: The Lava Lamp Planet", icon: "🌋", content: "Alex’s next target was the Lava Lamp Planet, Volcanus. The Stardust Dart needed a Heat-Shielding Polymer to withstand extreme environments.\n\nThey landed near a giant, slowly bubbling lava lamp 'continent.' The red and orange liquid moved with hypnotic slowness, rising and falling in giant globs. The air was thick but manageable. Orion, the scientific probe, collected samples while Bolt stood guard.\n\nThe polymer was found in a small, tough shell near a cool-spot on the ground. Alex mixed it quickly in the Dart’s lab. When applied, Alex’s space suit instantly became lightweight and heat-resistant, feeling like wearing a cool feather.\n\nReturning to orbit, Alex watched the slow, mesmerizing pulse of the liquid continents below. Bloop... bloop... bloop. The deep, warm red light was soft and calming to his eyes. He adjusted his lightweight suit, feeling comfortable and protected from everything. The slow bubble of the planet’s surface became a quiet rhythm, pulling him into a heavy, deep, and dreamless sleep. The red light faded to comfortable black. Goodnight, Cadet Alex." },
+                    { id: 3, title: "Mission 3: The Gas Giant's Eye", icon: "🔴", content: "The team journeyed to Jupiter’s Giant Red Spot—a massive, swirling storm—to install a Vortex Stabilizer Rod.\n\nAlex piloted the Dart just above the swirling, majestic eye of the great red storm. The colors were incredible: deep oranges, soft creams, and violent reds, but the ride was bumpy. It took all his focus to get close enough.\n\nAlex deployed the rod into the calm center of the storm with a mechanical 'thunk'. Once activated, the Stardust Dart stopped shaking. It could now spin and hover with perfect balance, moving with unbelievable grace and stillness.\n\nWith the mission complete, Alex flew out of the great storm and into the quiet, starlit sky. The turbulent noise of the vortex faded into a profound silence. He gazed at the distant, massive planet, feeling the perfect stillness of the Dart’s new balance. The stillness transferred to his body, making his breathing even and slow, letting him sink into a deep, restful calm. The stars watched over his silent ship, drifting in the endless quiet." },
+                    { id: 4, title: "Mission 4: The Moon of Endless Sleep", icon: "💤", content: "Alex and the team headed to the Moon of Endless Sleep, which was covered in thick, soft, purple dust. The goal was to find a Sleepy Scent Neutralizer.\n\nAlex landed the Dart on a ridge of soft, thick, purple dust. The environment was beautiful but overwhelmingly calming. Bolt the dog started yawning immediately. They needed the neutralizer to stop from falling asleep on the job!\n\nThey found the neutralizer inside a crystalline flower, which pulsed with sharp, clean scent. Bolt immediately felt wide awake after being exposed. As a bonus effect, Bolt gained a new, super-fast propulsion booster for quick escapes.\n\nAlex sealed the Dart and settled down for the night. He decided not to use the neutralizer on himself, instead choosing to let the soft, heavy sleepiness of the planet wash over him. The purple dust outside looked like soft velvet. He closed his eyes, welcoming the heavy, gentle pull of the Moon of Endless Sleep into his bones, and drifted off instantly and completely. The purple dreams were waiting. Systems offline." },
+                    { id: 5, title: "Mission 5: The Star-Eater Nebula", icon: "🌠", content: "The final, most daring mission led Alex to the Star-Eater Nebula—a glittering cloud of dark blue energy—to find a Gravity-Inverting Engine Core.\n\nAlex navigated the Dart through the strange, beautiful energy cloud, floating gently near a dark blue energy cloud. It felt like sailing through liquid velvet and starlight. The challenge was locating the elusive core without getting lost in the fog.\n\nThey found the core pulsing at the heart of the nebula. As soon as Alex installed it, the Stardust Dart hummed with power. It could now jump short, silent distances through space, folding and unfolding the distance like paper.\n\nAlex flew the Stardust Dart to the edge of the dark, beautiful nebula. He powered down all systems, letting the rocket drift in the void. The dark blue light was incredibly peaceful. He imagined himself simply floating, suspended in the quiet, comforting expanse of space without a ship. Every muscle in his body released its tension, and he closed his eyes, falling into a weightless, gentle, interstellar sleep. Floating in the quiet dark. Peace at last." },
+                ]
+            },
+            willow: {
+                title: "Willow's Wee Wonders (Ages 3-5)",
+                description: "Very simple, rhyming stories about colors, shapes, and feelings. Perfect for the youngest listeners.",
+                icon: "🍎",
+                protagonist: "Willow",
+                chapters: [
+                    { id: 1, title: "Chapter 1: Where is Red?", icon: "🍓", content: "Willow the hedgehog woke from a nap, in a big, bright green meadow, near a strawberry patch. 'Let's find the color red!' said Willow. Bobo the bouncy blue ball bounced with a happy sound, 'Boing, boing!'\n\nThey looked left, they looked right. They saw green leaves, yellow sun so bright. But where was the red? Willow used his small, twitchy nose to sniff around, near the tall green grass. Sniff, sniff, sniff.\n\nAnd there it was! A big, round strawberry! Willow gently pushed it with his nose. 'Red!' he squeaked happily. As he found the strawberry, Willow's nose twitched with excitement.\n\nNow Willow is snug, tucked in for the night. All the colors fade into soft, quiet light. Green grass is quiet, the yellow sun is gone. Red is safe with Willow, tucked in until the dawn. Willow closes his eyes, thinking of the red, sweet treat. Sleepy, sleepy Willow, quiet on his feet. Goodnight, meadow. Goodnight, Strawberry. Goodnight, Willow." },
+                    { id: 2, title: "Chapter 2: Counting the Clouds", icon: "🔢", content: "Willow looked up, up, up at the sky. He was looking up at the big, soft white clouds. 'Let's count the fluffy things!' he said. Winston the quiet worm wiggled up to join him.\n\nOne cloud looked like a soft, quiet sheep. Baa. Two clouds looked like a pair of feet. Stomp, stomp. Three clouds looked like a giant flower. Bloom. That was three clouds to count in one hour!\n\nWillow felt happy counting them. As they finished the count, Bobo the ball bounced three times higher in a little happy celebration. One, two, three!\n\nNow the big white clouds are floating away. Willow thinks of how fun it was to play. Counting is quiet, counting is slow. Willow lets his small, gentle breathing go. In and out, slow and deep. The fluffy clouds help Willow fall asleep. One sheep... two feet... three flowers... The sky is sleeping now too. Goodnight, clouds. Goodnight, Willow." },
+                    { id: 3, title: "Chapter 3: The Happy Shape", icon: "🟨", content: "Willow sat down, sitting next to a pile of wooden blocks in a toy room. 'I want a happy shape!' he declared. Bobo rolled closer, curious to see.\n\nThey found blocks of blue, and blocks of green. The happiest shape had not yet been seen. It needed four straight sides, all the same size. What could it be? Use your soft, gentle eyes.\n\nThey found it! A Friendly Yellow Square block! It was smooth and warm. Winston the worm wiggled a little happy dance around the base of the yellow square.\n\nYellow square, so safe and sound. Willow curls up on the soft, safe ground. Four sides are perfect, the color is bright. The happy shape will guard you all night. Willow is quiet, safe, and slow. The happy yellow square helps him go, go, go to sleep. Square and safe. Goodnight, blocks. Goodnight, Willow." },
+                    { id: 4, title: "Chapter 4: How We Feel", icon: "😊", content: "Willow was snuggled under a soft, quiet blanket in a burrow. It was warm and very, very cozy. 'Tell me how you feel,' he whispered softly to himself.\n\nToday, Willow felt small and safe. He felt quiet and slow. He felt the weight of his blanket, soft and deep, a cozy, comfortable secret to keep.\n\nHe found a soft, quiet blanket nearby, pulling it right up to his chin. Willow feels very safe and calm, wrapped up in the blanket's soft palm.\n\nNow, Willow feels the safety and calm. No big thoughts, no tiny alarms. Only soft blankets, quiet and dark. Like a small, gentle boat, safe in the park. Willow’s eyes are closing, tight and slow. Down to sleep, down, down he goes. Safe and warm, until the morning light. Goodnight, feelings. Goodnight, Willow." },
+                ]
+            }
+        };
+
+        // --- State ---
+        let currentContext = {
+            storyKey: null,
+            chapterId: null
+        };
+
+        // --- Logic: LLM Features ---
+        async function generateLullaby() {
+            const btn = document.getElementById('btnLullaby');
+            const spinner = document.getElementById('spinnerLullaby');
+            const output = document.getElementById('outputLullaby');
+            const errorEl = document.getElementById('aiError');
+
+            // Reset UI
+            output.classList.add('hidden');
+            errorEl.classList.add('hidden');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+
+            const story = stories[currentContext.storyKey];
+            const chapter = story.chapters.find(c => c.id === currentContext.chapterId);
+
+            const prompt = `Write a very short, soothing, rhyming lullaby (max 4 lines) for a child who just read a story about: ${chapter.title}. The story setting is ${chapter.content.substring(0, 100)}. Use gentle, sleepy words.`;
+
+            try {
+                const data = await callGemini(prompt);
+                output.textContent = data;
+                output.classList.remove('hidden');
+            } catch (e) {
+                console.error(e);
+                errorEl.textContent = "The lullaby drifted away... please try again.";
+                errorEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        async function generateGoodnight() {
+            const btn = document.getElementById('btnGoodnight');
+            const spinner = document.getElementById('spinnerGoodnight');
+            const output = document.getElementById('outputGoodnight');
+            const errorEl = document.getElementById('aiError');
+
+            // Reset UI
+            output.classList.add('hidden');
+            errorEl.classList.add('hidden');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+
+            const story = stories[currentContext.storyKey];
+            const chapter = story.chapters.find(c => c.id === currentContext.chapterId);
+
+            const prompt = `You are the character ${story.protagonist} from the story "${chapter.title}". Write a very short (1-2 sentences), warm, and sleepy goodnight message to the child reading this story. Be gentle and comforting.`;
+
+            try {
+                const data = await callGemini(prompt);
+                output.textContent = `"${data}"`;
+                output.classList.remove('hidden');
+            } catch (e) {
+                console.error(e);
+                errorEl.textContent = "The message got lost in the stars... please try again.";
+                errorEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        async function callGemini(userPrompt) {
+            const payload = {
+                contents: [{ parts: [{ text: userPrompt }] }]
+            };
+
+            const response = await fetchWithBackoff(TEXT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+            return result.candidates?.[0]?.content?.parts?.[0]?.text || "Sleep tight...";
+        }
+
+        // --- View Management ---
+        const views = {
+            category: document.getElementById('categoryBrowser'),
+            chapter: document.getElementById('chapterBrowser'),
+            reader: document.getElementById('storyReader')
+        };
+
+        function setView(viewName) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[viewName].classList.remove('hidden');
+        }
+        
+        window.backToChapters = () => {
+            // Reset AI outputs when leaving
+            document.getElementById('outputLullaby').classList.add('hidden');
+            document.getElementById('outputGoodnight').classList.add('hidden');
+            renderChapterBrowser(currentContext.storyKey);
+        }
+
+        // --- Category Browser ---
+        function renderCategoryBrowser() {
+            const grid = document.getElementById('categoryGrid');
+            grid.innerHTML = Object.keys(stories).map(key => {
+                const story = stories[key];
+                return `
+                    <div onclick="selectCategory('${key}')" 
+                        class="story-card p-5 rounded-xl cursor-pointer transition duration-300 ease-in-out border border-purple-600 shadow-md flex flex-col items-center text-center">
+                        <div class="text-5xl mb-3">${story.icon}</div>
+                        <h3 class="text-xl font-semibold text-purple-200">${story.title}</h3>
+                        <p class="text-sm text-gray-400 mt-2">${story.description}</p>
+                    </div>
+                `;
+            }).join('');
+            setView('category');
+        }
+
+        window.selectCategory = (storyKey) => {
+            currentContext.storyKey = storyKey;
+            renderChapterBrowser(storyKey);
+        };
+
+        // --- Chapter Browser ---
+        function renderChapterBrowser(storyKey) {
+            const story = stories[storyKey];
+            const grid = document.getElementById('storyGrid');
+            document.getElementById('chapterBrowserTitle').textContent = story.title.split('(')[0].trim();
+            
+            grid.innerHTML = story.chapters.map(chapter => `
+                <div onclick="selectChapter(${chapter.id})" 
+                    class="story-card p-5 rounded-xl cursor-pointer transition duration-300 ease-in-out border border-purple-600 shadow-md flex flex-col items-center text-center">
+                    <div class="text-5xl mb-3">${chapter.icon}</div>
+                    <h3 class="text-xl font-semibold text-purple-200">${chapter.title}</h3>
+                </div>
+            `).join('');
+            setView('chapter');
+        }
+
+        // --- Chapter Selection ---
+        window.selectChapter = (chapterId) => {
+            currentContext.chapterId = chapterId;
+            const story = stories[currentContext.storyKey];
+            const chapter = story.chapters.find(c => c.id === chapterId);
+            
+            document.getElementById('readerTitle').textContent = chapter.title;
+            document.getElementById('heroNameBtn').textContent = story.protagonist;
+            
+            // Format content
+            const formattedContent = chapter.content.replace(/\n\n/g, '<br><br>').replace(/\n/g, '<br>');
+            document.getElementById('storyText').innerHTML = formattedContent;
+            
+            setView('reader');
+        };
+
+        // --- Initialize App ---
+        window.onload = renderCategoryBrowser;
+    </script>
+</body>
+</html>
